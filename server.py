@@ -1,4 +1,5 @@
 import socket, sys, subprocess
+import socket, sys, subprocess
 
 # cmd line check
 if len(sys.argv) < 2:
@@ -46,18 +47,29 @@ def recv_with_header(socket): # returns data with a 10 byte size header
     data_size = int(buffer_size)
     return recv_all(socket, data_size)
 
+# connections and integration part added here
+def connect_data_socket(address, port): #server connects to port
+    data_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    data_socket.connect((address[0], port))
+    return data_socket
+
 while True:
     print("Waiting on connection...")
-    client_socket = serverSocket.accept()
-    address = serverSocket.accept()
+    client_socket, address = serverSocket.accept()
     print("Accepted connection from: ", address)
 
     # start here!
+    try:
+        while True:
+            command = recv_with_header(client_socket).decode().split()
 
     # ls
 
     # get
 
     # put
+
+    except Exception:
+        print("FAILURE: client disconnected")
 
     client_socket.close()
