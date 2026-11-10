@@ -1,0 +1,76 @@
+import socket, sys
+
+# command line checks
+if len(sys.argv) < 3:
+    print("USAGE python " + sys.argv[0] + " <server machine> <server port>")
+    sys.exit()
+
+server_name = sys.argv[1]
+server_port = int(sys.argv[2])
+
+# -----------------------------------
+
+def recv_all(socket, byte_num):
+    recv_buffer = b""
+    temp_buffer = b""
+    while len(recv_buffer) < byte_num:
+        temp_buffer = socket.recv(byte_num)
+        if not temp_buffer:
+            break
+        recv_buffer += temp_buffer
+    return recv_buffer
+
+def send_all(socket, data):
+    bytes_sent = 0
+    while bytes_sent != len(data):
+        bytes_sent += socket.send(data[bytes_sent:])
+
+def send_with_header(socket, data):
+    data_size_string = str(len(data))
+    while len(data_size_string) < 10:
+        data_size_string = "0" + data_size_string
+    send_all(socket, data_size_string.encode() + data)
+
+def recv_with_header(socket):
+    size_buffer = recv_all(socket, 10)
+    data_size = int(size_buffer)
+    return recv_all(socket, data_size)
+
+def get_ephermeral_socket(): # generate ephermeral port
+    welcome_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    welcome_socket.bind(('',0))
+    welcome_socket.listen(1)
+    return welcome_socket, welcome_socket.getsockname()[1]
+
+# create socket and connect to server
+client_socket = socket(socket.AF_INET, socket.SOCK_STREAM)
+client_socket.connect((server_name, server_port))
+
+while True:
+    command = input("ftp> ").split()
+    if not command:
+        continue
+
+    if command[0] == "ls":
+        # start ls command here
+        
+        pass
+
+    elif command[0] == "get" and len(command) == 2:
+        # start get command here
+
+        pass
+
+    elif command[0] == "put" and len(command) == 2:
+        # start put command here
+
+        pass
+
+    elif command[0] == "quit":
+        # close command here
+
+        client_socket.close()
+        break
+
+    else:
+        print("ftp> commands: get <file name>, put <file name>, ls, quit")
