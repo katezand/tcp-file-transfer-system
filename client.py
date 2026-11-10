@@ -42,8 +42,22 @@ def get_ephermeral_socket(): # generate ephermeral port
     welcome_socket.listen(1)
     return welcome_socket, welcome_socket.getsockname()[1]
 
+# connections/integration part added here
+# send "request" "port" and return data socket, no return if there is a failure
+def open_data_channel(request):
+    welcome_socket, port = get_ephermeral_socket()
+    send_with_header(client_socket, (request + " " + str(port)).encode())
+    status = recv_with_header(client_socket).decode()
+    if status != "SUCCESS":
+        print(status)
+        welcome_socket.close()
+        return None
+    data_socket, address = welcome_socket.accept()
+    welcome_socket.close()
+    return data_socket
+
 # create socket and connect to server
-client_socket = socket(socket.AF_INET, socket.SOCK_STREAM)
+client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 client_socket.connect((server_name, server_port))
 
 while True:
