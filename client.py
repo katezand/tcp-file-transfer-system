@@ -75,14 +75,52 @@ while True:
 
         pass
 
-    elif command[0] == "put" and len(command) == 2:
-        # start put command here
+    elif command[0] == "put" and len(command) == 2: # PUT command
+        # check local file and get size
+        file_name = command[1]
+        try:
+            file = open(file_name, "rb")
+        except OSError:
+            print("PUT: local file not found: " + file_name)
+            continue
+        file.seek(0,2)
+        file_size = file.tell()
+        file.seek(0)
 
-        pass
+        # send PUT <file_name> <port> <size> and wait for response
+        welcome_socket, port = get_ephermeral_socket()
+
+        send_with_header(client_socket, ("Put " + file_name + " " + str(port) + " " + str(file_size)).encode())
+        status = recv_with_header(client_socket).decode()
+        if status != "OK":
+            print(status)
+            welcome_socket.close()
+            file.close()
+            continue
+
+        # server connects to port and sends file contents
+        data_socket, data_address = welcome_socket.accept()
+        welcome_socket.close()
+        bytes_sent = 0
+        while True:
+            chunk = file.read(65536) # buffer size 65536
+            if not chunk:
+                break
+            send_all(data_socket, chunk)
+            bytes_sent += len(chunk)
+        file.close()
+        data_socket.close()
+
+        # wait for completion and print transfer results
+        status = recv_with_header(client_socket).decode()
+        if status == "DONE":
+            print(file_name + " has been transferred and there were " + str(bytes_sent) + " bytes transferred")
+        else:
+            print(status)
 
     elif command[0] == "quit":
         # close command here
-
+        send_with_header(client_socket, b"QUIT")
         client_socket.close()
         break
 

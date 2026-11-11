@@ -63,11 +63,66 @@ while True:
             command = recv_with_header(client_socket).decode().split()
 
     # ls
+            if command[0].upper() == "LS":
 
+                continue
     # get
-
+            if command[0].upper() == "GET":
+        
+                continue
     # put
+            if command[0].upper() == "PUT":
+            # check for right input command
+                if len(command) != 4 or not command[2].isdigit() or not command[3].isdigit():
+                    send_with_header(client_socket, b"Error: bad PUT request")
+                    print("Failure: bad PUT request")
+                    continue
+            
+            file_name = command[1]
+            data_port = int(command[2])
+            file_size = int(command[3])
 
+            # check for invalid file names
+            if file_name == "":
+                send_with_header(client_socket, b"Error: invalid file name")
+                print("Failure: invalid file name")
+                continue
+
+            # accept request and connect to client port
+            send_with_header(client_socket, b"OK")
+
+            bytes_received = 0
+
+            try:
+                data_socket = connect_data_socket(address, data_port)
+                try:
+                    with open(file_name, "wb") as file:
+                        while bytes_received < file_size:
+                            chunk = recv_all(data_socket, min(65536, file_size - bytes_received))
+                            if not chunk:
+                                break
+                            file.write(chunk)
+                            bytes_received += len(chunk)
+                finally:
+                    data_socket.close()
+            except OSError as error:
+                send_with_header(client_socket, ("Error " + str(error)).encode())
+                print("Failure: put " + file_name + ": " + str(error))
+                continue
+
+            if bytes_received != file_size:
+                send_with_header(client_socket, b"Error: incomplete transfer")
+                print("Failure: put " + file_name + " " + " had an incomplete transfer")
+                continue
+
+            send_with_header(client_socket, b"DONE")
+            print("Success: put " + file_name + " and bytes received: " + str(bytes_received))
+
+    # quit
+            if command[0].upper() == "QUIT":
+                print("Client quitting...")
+                break
+            
     except Exception:
         print("FAILURE: client disconnected")
 
