@@ -65,16 +65,50 @@ while True:
     if not command:
         continue
 
+#----------------------------------------------------------------// LS //-------------------------------------------------------------------------#
     if command[0] == "ls":
         # start ls command here
         
         pass
 
-    elif command[0] == "get" and len(command) == 2:
-        # start get command here
 
-        pass
+#----------------------------------------------------------------// GET //-------------------------------------------------------------------------#
+    elif command[0] == "get" and len(command) == 2: # GET command
 
+        file_name = command[1]
+
+        # sends "GET <file_name> <port>", waits for SUCCESS, returns the data socket
+        data_socket = open_data_channel("GET " + file_name)
+        if data_socket is None:
+            continue   # server sent an error; open_data_channel already printed it
+
+        # first 10 bytes on the data channel = file size
+        try:
+            file_size = int(recv_all(data_socket, 10))
+        except ValueError:
+            print("GET: bad response from server")
+            data_socket.close()
+            continue
+
+        # receive file contents and write to disk
+        bytes_received = 0
+        with open(file_name, "wb") as file:
+            while bytes_received < file_size:
+                chunk = recv_all(data_socket, min(65536, file_size - bytes_received))
+                if not chunk:
+                    break
+                file.write(chunk)
+                bytes_received += len(chunk)
+        data_socket.close()
+
+        if bytes_received == file_size:
+            print(file_name + " has been transferred and there were " + str(bytes_received) + " bytes transferred")
+        else:
+            print("GET: incomplete transfer of " + file_name)
+
+
+
+#----------------------------------------------------------------// PUT //-------------------------------------------------------------------------#
     elif command[0] == "put" and len(command) == 2: # PUT command
         # check local file and get size
         file_name = command[1]

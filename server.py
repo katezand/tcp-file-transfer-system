@@ -62,15 +62,62 @@ while True:
         while True:
             command = recv_with_header(client_socket).decode().split()
 
-    # ls
+
+#----------------------------------------------------------------// LS //-------------------------------------------------------------------------#
             if command[0].upper() == "LS":
 
                 continue
-    # get
+
+
+#----------------------------------------------------------------// GET //-------------------------------------------------------------------------#
             if command[0].upper() == "GET":
-        
+            # check GET <file name> <port>
+                if len(command) != 3 or not command[2].isdigit():
+                    send_with_header(client_socket, b"Error: bad GET request")
+                    print("FAILURE: bad GET request")
+                    continue
+
+                file_name = command[1]
+                data_port = int(command[2])
+
+                try:
+                    file = open(file_name, "rb")
+                except OSError:
+                    send_with_header(client_socket, ("Error: file not found: " + file_name).encode())
+                    print("FAILURE: get " + file_name + ": file not found")
+                    continue
+
+                file.seek(0, 2)
+                file_size = file.tell()
+                file.seek(0)
+
+                send_with_header(client_socket, b"SUCCESS")
+
+                bytes_sent = 0
+                try:
+                    data_socket = connect_data_socket(address, data_port)
+                    try:
+                        send_all(data_socket, str(file_size).zfill(10).encode())
+                        while True:
+                            chunk = file.read(65536)
+                            if not chunk:
+                                break
+                            send_all(data_socket, chunk)
+                            bytes_sent += len(chunk)
+
+                    finally:
+                        data_socket.close()
+                except OSError as error:
+                    print("FAILURE: get " + file_name + ": " + str(error))
+                    file.close()
+                    continue
+
+                file.close()
+                print("SUCCESS: get " + file_name + " and bytes sent: " + str(bytes_sent))
                 continue
-    # put
+
+
+#----------------------------------------------------------------// PUT //-------------------------------------------------------------------------#
             if command[0].upper() == "PUT":
             # check for right input command
                 if len(command) != 4 or not command[2].isdigit() or not command[3].isdigit():
@@ -118,12 +165,16 @@ while True:
             send_with_header(client_socket, b"DONE")
             print("Success: put " + file_name + " and bytes received: " + str(bytes_received))
 
-    # quit
+
+
+#----------------------------------------------------------------// QUIT //-------------------------------------------------------------------------#
             if command[0].upper() == "QUIT":
                 print("Client quitting...")
                 break
             
     except Exception:
+        import traceback
+        traceback.print_exc()
         print("FAILURE: client disconnected")
 
     client_socket.close()
