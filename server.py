@@ -67,8 +67,8 @@ while True:
             if command[0].upper() == "LS":
                 # LS <port>: list of regular files in the server's current folder
                 if len(command) !=2 or not command[1].isdigit() or not (1 <= int(command[1]) <= 65535):
-                    send_with_header(client_socket, b"Error: bad LS request")
-                    print("Failure: bad LS request")
+                    send_with_header(client_socket, b"ERROR: bad LS request")
+                    print("FAILURE: bad LS request")
                     continue
 
                 data_port = int(command[1])
@@ -86,7 +86,7 @@ while True:
                     listing = file_list.encode()
 
                 except OSError as error:
-                    send_with_header(client_socket, ("Error: " + str(error)).encode())
+                    send_with_header(client_socket, ("ERROR: " + str(error)).encode())
                     print("FAILURE: ls: " + str(error))
                     continue
 
@@ -104,7 +104,7 @@ while True:
                         data_socket.close()
 
                 except OSError as error:
-                    send_with_header(client_socket, ("Error: " + str(error).encode()))
+                    send_with_header(client_socket, ("ERROR: " + str(error).encode()))
                     print("FAILURE: ls: " + str(error))
                     continue
 
@@ -119,7 +119,7 @@ while True:
             if command[0].upper() == "GET":
             # check GET <file name> <port>
                 if len(command) != 3 or not command[2].isdigit():
-                    send_with_header(client_socket, b"Error: bad GET request")
+                    send_with_header(client_socket, b"ERROR: bad GET request")
                     print("FAILURE: bad GET request")
                     continue
 
@@ -129,7 +129,7 @@ while True:
                 try:
                     file = open(file_name, "rb")
                 except OSError:
-                    send_with_header(client_socket, ("Error: file not found: " + file_name).encode())
+                    send_with_header(client_socket, ("ERROR: file not found: " + file_name).encode())
                     print("FAILURE: get " + file_name + ": file not found")
                     continue
 
@@ -167,7 +167,7 @@ while True:
             if command[0].upper() == "PUT":
             # check for right input command
                 if len(command) != 4 or not command[2].isdigit() or not command[3].isdigit():
-                    send_with_header(client_socket, b"Error: bad PUT request")
+                    send_with_header(client_socket, b"ERROR: bad PUT request")
                     print("FAILURE: bad PUT request")
                     continue
                 file_name = command[1]
@@ -176,7 +176,7 @@ while True:
                 
                 # check for invalid file names
                 if file_name == "":
-                    send_with_header(client_socket, b"Error: invalid file name")
+                    send_with_header(client_socket, b"ERROR: invalid file name")
                     print("FAILURE: invalid file name")
                     continue
 
@@ -198,7 +198,7 @@ while True:
                     finally:
                         data_socket.close()
                 except OSError as error:
-                    send_with_header(client_socket, ("Error " + str(error)).encode())
+                    send_with_header(client_socket, ("ERROR " + str(error)).encode())
                     print("FAILURE: put " + file_name + ": " + str(error))
                     continue
 
