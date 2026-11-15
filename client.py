@@ -69,6 +69,45 @@ while True:
     if command[0] == "ls":
         # start ls command here
         
+        # send the LS request and open the data connection
+        data_socket = open_data_channel("LS")
+
+        if data_socket is None:
+            continue
+
+        try:
+            # first 10 bytes tell us the listing size
+            header = recv_all(data_socket, 10)
+
+            if len(header) != 10 or not header.isdigit():
+                raise ValueError("Invalid size header")
+
+            listing_size = int(header)
+
+            # receive the file list from the server
+            listing = recv_all(data_socket, listing_size)
+
+        except (OSError, ValueError) as error:
+            print("LS: " + str(error))
+            continue
+
+        finally:
+            data_socket.close()
+
+        # get the final response from the server 
+        status = recv_with_header(client_socket).decode()
+        if status == "DONE" and len(listing) == listing_size:
+            # display the files
+            if listing:
+                print(listing.decode(), end="")
+            else:
+                print("No files found")
+            print("ls: " + str(len(listing)) + " bytes transferred")
+        elif len(listing) != listing_size:
+            print("LS: incomplete transfer")
+        else:
+            print(status)
+
         pass
 
 
@@ -126,7 +165,7 @@ while True:
 
         send_with_header(client_socket, ("Put " + file_name + " " + str(port) + " " + str(file_size)).encode())
         status = recv_with_header(client_socket).decode()
-        if status != "OK":
+        if status != "SUCCESS":
             print(status)
             welcome_socket.close()
             file.close()

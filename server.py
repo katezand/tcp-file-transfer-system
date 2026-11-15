@@ -1,4 +1,4 @@
-import socket, sys, subprocess
+import socket, sys, subprocess, os
 
 # cmd line check
 if len(sys.argv) < 2:
@@ -65,6 +65,52 @@ while True:
 
 #----------------------------------------------------------------// LS //-------------------------------------------------------------------------#
             if command[0].upper() == "LS":
+                # LS <port>: list of regular files in the server's current folder
+                if len(command) !=2 or not command[1].isdigit() or not (1 <= int(command[1]) <= 65535):
+                    send_with_header(client_socket, b"Error: bad LS request")
+                    print("Failure: bad LS request")
+                    continue
+
+                data_port = int(command[1])
+
+                try:
+                    # get the files from the server directory
+                    files = os.listdir(".")
+                    file_names = sorted([name for name in files if os.path.isfile(name)])
+
+                    # put each file name on a separate line
+                    file_list = "\n".join(file_names)
+                    if file_list:
+                        file_list += "\n"
+
+                    listing = file_list.encode()
+
+                except OSError as error:
+                    send_with_header(client_socket, ("Error: " + str(error)).encode())
+                    print("FAILURE: ls: " + str(error))
+                    continue
+
+                # let the client know the requestwas accepted
+                send_with_header(client_socket, b"SUCCESS")
+
+                try:
+                    # connect to the client's temporary port
+                    data_socket = connect_data_socket(address, data_port)
+
+                    try:
+                        # send the listing with its size header
+                        send_with_header(data_socket, listing)
+                    finally:
+                        data_socket.close()
+
+                except OSError as error:
+                    send_with_header(client_socket, ("Error: " + str(error).encode()))
+                    print("FAILURE: ls: " + str(error))
+                    continue
+
+                # listing was sent successfully
+                send_with_header(client_socket, b"DONE")
+                print("SUCCESS: ls, bytes sent: " + str(len(listing)))
 
                 continue
 
@@ -122,54 +168,55 @@ while True:
             # check for right input command
                 if len(command) != 4 or not command[2].isdigit() or not command[3].isdigit():
                     send_with_header(client_socket, b"Error: bad PUT request")
-                    print("Failure: bad PUT request")
+                    print("FAILURE: bad PUT request")
                     continue
-            
-            file_name = command[1]
-            data_port = int(command[2])
-            file_size = int(command[3])
+                file_name = command[1]
+                data_port = int(command[2])
+                file_size = int(command[3])
+                
+                # check for invalid file names
+                if file_name == "":
+                    send_with_header(client_socket, b"Error: invalid file name")
+                    print("FAILURE: invalid file name")
+                    continue
 
-            # check for invalid file names
-            if file_name == "":
-                send_with_header(client_socket, b"Error: invalid file name")
-                print("Failure: invalid file name")
-                continue
+                # accept request and connect to client port
+                send_with_header(client_socket, b"SUCCESS")
 
-            # accept request and connect to client port
-            send_with_header(client_socket, b"OK")
-
-            bytes_received = 0
-
-            try:
-                data_socket = connect_data_socket(address, data_port)
+                bytes_received = 0
+                
                 try:
-                    with open(file_name, "wb") as file:
-                        while bytes_received < file_size:
-                            chunk = recv_all(data_socket, min(65536, file_size - bytes_received))
-                            if not chunk:
-                                break
-                            file.write(chunk)
-                            bytes_received += len(chunk)
-                finally:
-                    data_socket.close()
-            except OSError as error:
-                send_with_header(client_socket, ("Error " + str(error)).encode())
-                print("Failure: put " + file_name + ": " + str(error))
-                continue
+                    data_socket = connect_data_socket(address, data_port)
+                    try:
+                        with open(file_name, "wb") as file:
+                            while bytes_received < file_size:
+                                chunk = recv_all(data_socket, min(65536, file_size - bytes_received))
+                                if not chunk:
+                                    break
+                                file.write(chunk)
+                                bytes_received += len(chunk)
+                    finally:
+                        data_socket.close()
+                except OSError as error:
+                    send_with_header(client_socket, ("Error " + str(error)).encode())
+                    print("FAILURE: put " + file_name + ": " + str(error))
+                    continue
 
-            if bytes_received != file_size:
-                send_with_header(client_socket, b"Error: incomplete transfer")
-                print("Failure: put " + file_name + " " + " had an incomplete transfer")
-                continue
+                if bytes_received != file_size:
+                    send_with_header(client_socket, b"Error: incomplete transfer")
+                    print("FAILURE: put " + file_name + " " + " had an incomplete transfer")
+                    continue
 
-            send_with_header(client_socket, b"DONE")
-            print("Success: put " + file_name + " and bytes received: " + str(bytes_received))
+                send_with_header(client_socket, b"DONE")
+                print("SUCCESS: put " + file_name + " and bytes received: " + str(bytes_received))
+                continue
 
 
 
 #----------------------------------------------------------------// QUIT //-------------------------------------------------------------------------#
             if command[0].upper() == "QUIT":
-                print("Client quitting...")
+                send_with_header(client_socket, b"BYE")
+                print("SUCCESS: client quitting...")
                 break
             
     except Exception:
