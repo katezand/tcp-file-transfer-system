@@ -66,6 +66,7 @@ while True:
 #----------------------------------------------------------------// LS //-------------------------------------------------------------------------#
             if command[0].upper() == "LS":
                 # LS <port>: list of regular files in the server's current folder
+                
                 if len(command) !=2 or not command[1].isdigit() or not (1 <= int(command[1]) <= 65535):
                     send_with_header(client_socket, b"ERROR: bad LS request")
                     print("FAILURE: bad LS request")
@@ -75,6 +76,7 @@ while True:
 
                 try:
                     # get the files from the server directory
+
                     files = os.listdir(".")
                     file_names = sorted([name for name in files if os.path.isfile(name)])
 
