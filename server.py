@@ -88,7 +88,7 @@ while True:
                     listing = file_list.encode()
 
                 except OSError as error:
-                    send_with_header(client_socket, ("ERROR: " + str(error)).encode())
+                    send_with_header(client_socket, ("ERROR: " + str(error))).encode()
                     print("FAILURE: ls: " + str(error))
                     continue
 
