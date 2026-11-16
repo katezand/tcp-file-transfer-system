@@ -138,9 +138,14 @@ while True:
                     break
                 file.write(chunk)
                 bytes_received += len(chunk)
+
+        # close the data connection
         data_socket.close()
 
-        if bytes_received == file_size:
+        status = recv_with_header(client_socket).decode()
+
+        # check the transfer and server response
+        if bytes_received == file_size and status == "DONE":
             print(file_name + " has been transferred and there were " + str(bytes_received) + " bytes transferred")
         else:
             print("GET: incomplete transfer of " + file_name)
@@ -194,6 +199,8 @@ while True:
     elif command[0] == "quit":
         # close command here
         send_with_header(client_socket, b"QUIT")
+        response = recv_with_header(client_socket).decode()
+        print(response)
         client_socket.close()
         break
 
