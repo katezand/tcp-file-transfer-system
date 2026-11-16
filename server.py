@@ -128,6 +128,7 @@ while True:
                 file_name = command[1]
                 data_port = int(command[2])
 
+                # check if the file exists
                 try:
                     file = open(file_name, "rb")
                 except OSError:
@@ -135,14 +136,17 @@ while True:
                     print("FAILURE: get " + file_name + ": file not found")
                     continue
 
+                # get the file size
                 file.seek(0, 2)
                 file_size = file.tell()
                 file.seek(0)
 
+                # accepts the GET request
                 send_with_header(client_socket, b"SUCCESS")
 
                 bytes_sent = 0
                 try:
+                    # connect to the client's temporary port
                     data_socket = connect_data_socket(address, data_port)
                     try:
                         send_all(data_socket, str(file_size).zfill(10).encode())
@@ -155,12 +159,16 @@ while True:
 
                     finally:
                         data_socket.close()
+
                 except OSError as error:
                     print("FAILURE: get " + file_name + ": " + str(error))
                     file.close()
                     continue
 
                 file.close()
+
+                send_with_header(client_socket, b"DONE")
+                
                 print("SUCCESS: get " + file_name + " and bytes sent: " + str(bytes_sent))
                 continue
 
