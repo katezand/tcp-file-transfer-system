@@ -1,47 +1,62 @@
-# CPSC 471 - Programming Assignment
+# TCP File Transfer System
 
-## Group Members
-- Ekaterina Zandian: kmiakotina@csu.fullerton.edu
-- Ryan Franson: ryanfranson@csu.fullerton.edu
-- Kyle Tran: 23ktran14@csu.fullerton.edu
-- Daniel Felix: danfelix@csu.fullerton.edu
+A simplified FTP client and server built in Python with TCP sockets. Commands travel over a persistent control connection, and each file transfer uses its own data connection on an ephemeral port.
 
-## Programming Language
-- Python
+## Project Structure
+```
+tcp-file-transfer-system/
+├── server.py        # FTP server
+├── client.py        # FTP client with ftp> prompt
+├── client_files/    # Client working directory
+└── docs/
+    └── design-protocol.pdf   # Protocol specification
+```
 
-## How to Run the Program
-The program consists of a server (server.py) and a client (client.py).
-Both programs should be run in separate terminals.
+## Getting Started
 
-### 1. Start the Server
-Open a terminal in the project directory and run:
+**Requirements:** Python 3 (standard library only)
+
+**1. Start the server** from the project directory:
 ```bash
 python3 server.py <port_number>
 ```
 
-Replace `<port_number>` with an available port number that the server will use to accept client connections.
-The server will listen for incoming client connections on the specified port.
-
-### 2. Start the Client
-Open another terminal and run:
+**2. Start the client** in a second terminal:
 ```bash
 cd client_files
 python3 ../client.py <server_IP> <server_port>
 ```
+Use `127.0.0.1` as the server IP when both run on the same computer, and the same port number the server was started with.
 
-Replace `<server_IP>` with the IP address of the server. Use `127.0.0.1` if both programs are running on the same computer.
+## Commands
+| Command | Description |
+|---|---|
+| `get <filename>` | Download a file from the server |
+| `put <filename>` | Upload a file to the server |
+| `ls` | List files on the server |
+| `quit` | Close the connection |
 
-Replace `<server_port>` with the same port number that was used when starting the server.
-The client and server must use the same server port number.
+## Example
+```text
+$ python3 ../client.py 127.0.0.1 5000
+ftp> put notes.txt
+notes.txt has been transferred and there were 1024 bytes transferred
+ftp> ls
+client.py
+notes.txt
+server.py
+ls: 30 bytes transferred
+ftp> quit
+BYE
+```
 
-Once connected, the client displays the `ftp>` prompt.
+## Notes
+- Files to upload must be in the `client_files` directory.
+- The client runs in its own working directory, so client and server files stay separate.
 
-### 3. Available Commands
-- `get <filename>` - Download a file from the server.
-- `put <filename>` - Upload a file to the server.
-- `ls` - List the files on the server
-- `quit` - Disconnect from the server
+## Contributors
 
-## Additional Notes
-Files for uploading should be placed in the client_files directory.
-The client uses a separate working directory to prevent files from being overwritten during transfers.
+- Ekaterina Zandian
+- Ryan Franson
+- Kyle Tran
+- Daniel Felix
