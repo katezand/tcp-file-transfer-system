@@ -5,11 +5,12 @@ A simplified FTP client and server built in Python with TCP sockets. Commands tr
 ## Project Structure
 ```
 tcp-file-transfer-system/
-├── server.py        # FTP server
-├── client.py        # FTP client with ftp> prompt
-├── client_files/    # Client working directory
+├── src/
+│   ├── server.py              # FTP server
+│   ├── client.py              # FTP client with ftp> prompt
+│   └── client_files/          # Client working directory
 └── docs/
-    └── design-protocol.pdf   # Protocol specification
+    └── design-protocol.pdf    # Protocol specification
 ```
 
 ## Getting Started
